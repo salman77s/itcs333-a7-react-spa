@@ -15,7 +15,8 @@ export default function App() {
     setError('');
     try {
       const data = await fetchItems();
-      setItems(Array.isArray(data) ? data : data.items ?? []);
+      const list = Array.isArray(data) ? data : data?.items ?? [];
+      setItems(list);
     } catch (err) {
       setError(err.message || 'Error loading items');
     } finally {
@@ -28,8 +29,30 @@ export default function App() {
   }, [loadItems]);
 
   async function handleAddItem(payload) {
-    await createItem(payload);
-    await loadItems();
+    const created = await createItem(payload);
+    try {
+      const data = await fetchItems();
+      const list = Array.isArray(data) ? data : data?.items ?? [];
+      const createdObj = created?.item ?? created;
+      const exists =
+        createdObj &&
+        (createdObj.name || createdObj.id) &&
+        list.some(
+          (it) =>
+            (createdObj.id !== undefined && it.id === createdObj.id) ||
+            (createdObj.name && it.name === createdObj.name)
+        );
+
+      if (createdObj && !exists && (createdObj.name || payload.name)) {
+        setItems([...list, { ...payload, ...createdObj }]);
+      } else {
+        setItems(list);
+      }
+    } catch {
+      const fallbackItem =
+        created && typeof created === 'object' ? { ...payload, ...created } : payload;
+      setItems((prev) => [...prev, fallbackItem]);
+    }
   }
 
   return (
@@ -53,4 +76,3 @@ export default function App() {
     </main>
   );
 }
-

@@ -2,31 +2,38 @@ import React, { useState } from 'react';
 
 export default function AddItemForm({ onAdd }) {
   const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
-  const [validationError, setValidationError] = useState('');
+  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const trimmed = name.trim();
+    const trimmedName = name.trim();
 
-    if (!trimmed) {
-      setValidationError('Name is required.');
+    if (!trimmedName) {
+      setError('Name is required.');
       return;
     }
 
-    setValidationError('');
+    setError('');
     setSubmitting(true);
 
     try {
-      await onAdd({
-        name: trimmed,
-        ...(description.trim() ? { description: description.trim() } : {}),
-      });
+      const payload = { name: trimmedName };
+      if (price.trim() !== '') {
+        payload.price = Number.isNaN(Number(price)) ? price.trim() : Number(price);
+      }
+      if (description.trim() !== '') {
+        payload.description = description.trim();
+      }
+
+      await onAdd(payload);
       setName('');
+      setPrice('');
       setDescription('');
     } catch (err) {
-      setValidationError(err.message || 'Failed to add item.');
+      setError(err.message || 'Failed to add item.');
     } finally {
       setSubmitting(false);
     }
@@ -35,10 +42,12 @@ export default function AddItemForm({ onAdd }) {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <div>
-        <label htmlFor="item-name">Name</label>
+        <label htmlFor="name">Name</label>
         <input
-          id="item-name"
+          id="name"
           name="name"
+          aria-label="Name"
+          placeholder="Name"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -46,17 +55,32 @@ export default function AddItemForm({ onAdd }) {
       </div>
 
       <div>
-        <label htmlFor="item-description">Description</label>
+        <label htmlFor="price">Price</label>
         <input
-          id="item-description"
+          id="price"
+          name="price"
+          aria-label="Price"
+          placeholder="Price"
+          type="text"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="description">Description</label>
+        <input
+          id="description"
           name="description"
+          aria-label="Description"
+          placeholder="Description"
           type="text"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
       </div>
 
-      {validationError && <p role="alert">{validationError}</p>}
+      {error && <p role="alert">{error}</p>}
 
       <button type="submit" disabled={submitting}>
         {submitting ? 'Adding...' : 'Add Item'}
